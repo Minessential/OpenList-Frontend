@@ -9,7 +9,16 @@ import {
   setShouldKeepState,
 } from "~/store"
 import { ObjType, PResp } from "~/types"
-import { ext, handleResp, notify, r, pathDir, pathJoin } from "~/utils"
+import {
+  encodePath,
+  ext,
+  handleResp,
+  notify,
+  r,
+  pathDir,
+  pathJoin,
+  safeJsonParse,
+} from "~/utils"
 import Artplayer from "artplayer"
 import { type Option } from "artplayer"
 import { type Setting } from "artplayer"
@@ -60,24 +69,22 @@ const Preview = () => {
   const videos = createMemo(() =>
     objStore.objs.filter((obj) => obj.type === ObjType.VIDEO),
   )
+  // 文件名必须作为单个路径段编码：否则名字里的 # 会被当成 URL fragment，
+  // ? 会被当成查询串，导致跳到错误的路径（例如「a#b.mp4」变成「/dir/a」）。
+  const videoHref = (name: string) =>
+    pathJoin(pathDir(location.pathname), encodePath(name)) +
+    "?auto_fullscreen=" +
+    player.fullscreen
   const next_video = () => {
     const index = videos().findIndex((f) => f.name === objStore.obj.name)
     if (index < videos().length - 1) {
-      navigate(
-        pathJoin(pathDir(location.pathname), videos()[index + 1].name) +
-          "?auto_fullscreen=" +
-          player.fullscreen,
-      )
+      navigate(videoHref(videos()[index + 1].name))
     }
   }
   const previous_video = () => {
     const index = videos().findIndex((f) => f.name === objStore.obj.name)
     if (index > 0) {
-      navigate(
-        pathJoin(pathDir(location.pathname), videos()[index - 1].name) +
-          "?auto_fullscreen=" +
-          player.fullscreen,
-      )
+      navigate(videoHref(videos()[index - 1].name))
     }
   }
   let player: Artplayer
@@ -300,19 +307,21 @@ const Preview = () => {
         synchronousPlayback: false,
         theme: "dark",
         heatmap: true,
-        ...JSON.parse(localStorage.getItem("danmuku_config") || "{}"),
+        // 配置来自 localStorage，解析失败时忽略，避免整个预览页白屏
+        ...safeJsonParse<Partial<DanmukuOption>>(
+          localStorage.getItem("danmuku_config"),
+        ),
         emitter: false,
         danmuku: proxyLink(danmu, true),
       }),
     )
   }
-  const [, post] = useFetch(
-    (): PResp<Data> =>
-      r.post("/fs/other", {
-        path: pathname(),
-        password: password(),
-        method: "video_preview",
-      }),
+  const [, post] = useFetch((): PResp<Data> =>
+    r.post("/fs/other", {
+      path: pathname(),
+      password: password(),
+      method: "video_preview",
+    }),
   )
   onMount(async () => {
     const resp = await post()
@@ -335,15 +344,8 @@ const Preview = () => {
         }
       })
       player = new Artplayer(option)
-      let auto_fullscreen: boolean
-      switch (searchParams["auto_fullscreen"]) {
-        case "true":
-          auto_fullscreen = true
-        case "false":
-          auto_fullscreen = false
-        default:
-          auto_fullscreen = false
-      }
+      // 每个分支都必须 break：旧写法 true 会穿透到 false，导致自动全屏永远失效
+      const auto_fullscreen = searchParams["auto_fullscreen"] === "true"
       player.on("ready", () => {
         player.fullscreen = auto_fullscreen
       })

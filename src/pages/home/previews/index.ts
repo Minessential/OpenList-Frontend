@@ -27,12 +27,18 @@ const isPrior = (p: Prior): boolean => {
   return p()
 }
 
+export interface PreviewProps {
+  openWith?: boolean
+  images?: Obj[]
+  navigate?: (name: string) => void
+}
+
 export interface Preview {
   key: string
   type?: ObjType
   exts?: Ext
   provider?: RegExp
-  component: Component
+  component: Component<PreviewProps>
   prior: Prior
   availableInArchive?: boolean
 }
@@ -40,7 +46,7 @@ export interface Preview {
 export interface PreviewComponent {
   key: string
   name: string
-  component: Component
+  component: Component<PreviewProps>
 }
 
 const previews: Preview[] = [
@@ -92,6 +98,7 @@ const previews: Preview[] = [
   {
     key: "image",
     type: ObjType.IMAGE,
+    exts: ["heic", "heif", "avif", "vvc", "avc"], // libheif
     component: lazy(() => import("./image")),
     prior: true,
   },
@@ -120,21 +127,11 @@ const previews: Preview[] = [
     prior: true,
   },
   {
-    key: "heic",
-    exts: ["heic", "heif", "avif", "vvc", "avc", "jpeg", "jpg"],
-    component: lazy(() => import("./heic")),
+    key: "pdf",
+    exts: ["pdf"],
+    component: lazy(() => import("./pdf")),
     prior: true,
   },
-  ...(import.meta.env.VITE_LITE === "true"
-    ? []
-    : [
-        {
-          key: "pdf",
-          exts: ["pdf"],
-          component: lazy(() => import("./pdf")),
-          prior: true,
-        },
-      ]),
   {
     key: "ppt",
     exts: ["pptx"],
@@ -143,13 +140,13 @@ const previews: Preview[] = [
   },
   {
     key: "xls",
-    exts: ["xlsx", "xls"],
+    exts: ["xlsx"],
     component: lazy(() => import("./xls")),
     prior: true,
   },
   {
     key: "doc",
-    exts: ["docx", "doc"],
+    exts: ["docx"],
     component: lazy(() => import("./doc")),
     prior: true,
   },
@@ -167,7 +164,7 @@ const previews: Preview[] = [
   },
   {
     key: "torrent",
-    exts: ["torrent"],
+    exts: ["torrent", "cas", "oss"],
     component: lazy(() => import("./torrent")),
     prior: true,
   },

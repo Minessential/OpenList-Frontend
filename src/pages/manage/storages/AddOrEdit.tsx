@@ -19,7 +19,7 @@ import {
   Type,
 } from "~/types"
 import { createStore, produce } from "solid-js/store"
-import { Item } from "./Item"
+import { Item, type ItemProps } from "./Item"
 import { ResponsiveGrid } from "../common/ResponsiveGrid"
 
 interface DriverInfo {
@@ -57,7 +57,7 @@ type Drivers = Record<string, DriverInfo>
 
 const AddOrEdit = () => {
   const t = useT()
-  const { params, back, to } = useRouter()
+  const { params, to } = useRouter()
   const { id } = params
   const [driversLoading, loadDrivers] = useFetch(
     (): PResp<Drivers> => r.get("/admin/driver/list"),
@@ -163,24 +163,29 @@ const AddOrEdit = () => {
           <For each={drivers()[storage.driver].common}>
             {(item) => (
               <Item
-                {...item}
+                {...({
+                  ...item,
+                  value: (storage as any)[item.name],
+                  onChange: (val: any) => {
+                    setStorage(item.name as keyof Storage, val)
+                  },
+                  // Driver metadata and values are paired dynamically by the API.
+                } as ItemProps)}
                 driver="common"
-                value={(storage as any)[item.name]}
-                onChange={(val: any) => {
-                  setStorage(item.name as keyof Storage, val)
-                }}
               />
             )}
           </For>
           <For each={drivers()[storage.driver].additional}>
             {(item) => (
               <Item
-                {...item}
+                {...({
+                  ...item,
+                  value: addition[item.name],
+                  onChange: (val: any) => {
+                    setAddition(item.name, val)
+                  },
+                } as ItemProps)}
                 driver={storage.driver}
-                value={addition[item.name] as any}
-                onChange={(val: any) => {
-                  setAddition(item.name, val)
-                }}
               />
             )}
           </For>
@@ -209,7 +214,7 @@ const AddOrEdit = () => {
               resp,
               () => {
                 notify.success(t("global.save_success"))
-                back()
+                to("/@manage/storages", false, { replace: true })
               },
               (msg, code) => {
                 if (resp.data.id) {

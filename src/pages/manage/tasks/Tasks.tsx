@@ -59,10 +59,20 @@ export interface TaskLocalSetter {
 
 export type TaskAttribute = TaskInfo & TaskViewAttribute & TaskLocalContainer
 
+const undoneStatePriority: Record<number, number> = {
+  1: 0,
+  0: 1,
+  8: 1,
+  9: 1,
+  3: 2,
+  5: 2,
+  6: 2,
+}
+
 export const Tasks = (props: TasksProps) => {
   const t = useT()
-  const [loading, get] = useFetch(
-    (): PResp<TaskInfo[]> => r.get(`/task/${props.type}/${props.done}`),
+  const [loading, get] = useFetch((): PResp<TaskInfo[]> =>
+    r.get(`/task/${props.type}/${props.done}`),
   )
   const [tasks, setTasks] = createSignal<TaskAttribute[]>([])
   const [orderBy, setOrderBy] = createSignal<TaskOrderBy>("name")
@@ -89,8 +99,17 @@ export const Tasks = (props: TasksProps) => {
           : -1,
   }
   const curSorter = createMemo(() => {
-    return (a: TaskInfo, b: TaskInfo) =>
-      (orderReverse() ? -1 : 1) * sorter[orderBy()](a, b)
+    return (a: TaskInfo, b: TaskInfo) => {
+      if (props.done === "undone" && orderBy() === "name" && !orderReverse()) {
+        const priorityDelta =
+          (undoneStatePriority[a.state] ?? 3) -
+          (undoneStatePriority[b.state] ?? 3)
+        if (priorityDelta !== 0) {
+          return priorityDelta
+        }
+      }
+      return (orderReverse() ? -1 : 1) * sorter[orderBy()](a, b)
+    }
   })
   const refresh = async () => {
     const resp = await get()
@@ -156,14 +175,14 @@ export const Tasks = (props: TasksProps) => {
     const interval = setInterval(refresh, 2000)
     onCleanup(() => clearInterval(interval))
   }
-  const [clearDoneLoading, clearDone] = useFetch(
-    (): PEmptyResp => r.post(`/task/${props.type}/clear_done`),
+  const [clearDoneLoading, clearDone] = useFetch((): PEmptyResp =>
+    r.post(`/task/${props.type}/clear_done`),
   )
-  const [clearSucceededLoading, clearSucceeded] = useFetch(
-    (): PEmptyResp => r.post(`/task/${props.type}/clear_succeeded`),
+  const [clearSucceededLoading, clearSucceeded] = useFetch((): PEmptyResp =>
+    r.post(`/task/${props.type}/clear_succeeded`),
   )
-  const [retryFailedLoading, retryFailed] = useFetch(
-    (): PEmptyResp => r.post(`/task/${props.type}/retry_failed`),
+  const [retryFailedLoading, retryFailed] = useFetch((): PEmptyResp =>
+    r.post(`/task/${props.type}/retry_failed`),
   )
   const [regexFilterValue, setRegexFilterValue] = createSignal("")
   const [regexFilter, setRegexFilter] = createSignal(new RegExp(""))
@@ -224,8 +243,8 @@ export const Tasks = (props: TasksProps) => {
     filteredTask()
       .filter((task) => task.local.selected)
       .map((task) => task.id)
-  const [retrySelectedLoading, retrySelected] = useFetch(
-    (): PEmptyResp => r.post(`/task/${props.type}/retry_some`, getSelectedId()),
+  const [retrySelectedLoading, retrySelected] = useFetch((): PEmptyResp =>
+    r.post(`/task/${props.type}/retry_some`, getSelectedId()),
   )
   const [operateSelectedLoading, operateSelected] = useFetch(
     (): PEmptyResp | PResp<Record<string, string>> =>
@@ -295,15 +314,17 @@ export const Tasks = (props: TasksProps) => {
           <Button colorScheme="accent" loading={loading()} onClick={refresh}>
             {t(`global.refresh`)}
           </Button>
-          <Button
-            loading={retryFailedLoading()}
-            onClick={async () => {
-              const resp = await retryFailed()
-              handleResp(resp, () => refresh())
-            }}
-          >
-            {t(`tasks.retry_failed`)}
-          </Button>
+          <Show when={props.type !== "seed_save"}>
+            <Button
+              loading={retryFailedLoading()}
+              onClick={async () => {
+                const resp = await retryFailed()
+                handleResp(resp, () => refresh())
+              }}
+            >
+              {t(`tasks.retry_failed`)}
+            </Button>
+          </Show>
           <Button
             colorScheme="danger"
             loading={clearDoneLoading()}

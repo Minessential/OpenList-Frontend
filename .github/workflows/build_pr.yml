@@ -12,15 +12,15 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
           submodules: recursive
 
       - name: Setup Node
-        uses: actions/setup-node@v6
+        uses: actions/setup-node@v7
         with:
-          node-version: "24.16.0"
+          node-version: "24.22.2"
           registry-url: "https://registry.npmjs.org"
 
       - uses: pnpm/action-setup@v6
@@ -33,6 +33,10 @@ jobs:
         run: |
           chmod +x build.sh
           ./build.sh --dev --no-compress --skip-i18n
+
+      # 单测依赖已由 build.sh 的 pnpm install 安装，放在构建之后执行
+      - name: Unit tests
+        run: pnpm test
 
       - name: Upload Build Artifacts
         uses: actions/upload-artifact@v7

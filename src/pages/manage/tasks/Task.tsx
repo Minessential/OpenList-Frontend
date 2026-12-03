@@ -142,14 +142,14 @@ export const Task = (props: TaskAttribute & TasksProps & TaskLocalSetter) => {
           })
         : r.post(`/task/${props.type}/${operateName}?tid=${props.id}`),
   )
-  const [retryLoading, retry] = useFetch(
-    (): PEmptyResp => r.post(`/task/${props.type}/retry?tid=${props.id}`),
+  const [retryLoading, retry] = useFetch((): PEmptyResp =>
+    r.post(`/task/${props.type}/retry?tid=${props.id}`),
   )
-  const [pauseLoading, pause] = useFetch(
-    (): PEmptyResp => r.post(`/task/server_download/pause?tid=${props.id}`),
+  const [pauseLoading, pause] = useFetch((): PEmptyResp =>
+    r.post(`/task/server_download/pause?tid=${props.id}`),
   )
-  const [resumeLoading, resume] = useFetch(
-    (): PEmptyResp => r.post(`/task/server_download/resume?tid=${props.id}`),
+  const [resumeLoading, resume] = useFetch((): PEmptyResp =>
+    r.post(`/task/server_download/resume?tid=${props.id}`),
   )
   const [deleted, setDeleted] = createSignal(false)
   const progressBytes = () =>

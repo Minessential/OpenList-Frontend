@@ -8,6 +8,11 @@ const langs = import.meta.glob("~/lang/*/index.json", {
   import: "lang",
 })
 
+// glob search for all entry.ts files
+const entryModules = import.meta.glob<{ dict: RawDictionary }>(
+  "~/lang/*/entry.ts",
+)
+
 // all available languages
 export const languages = Object.keys(langs).map((langPath) => {
   const langCode = langPath.split("/")[3]
@@ -39,13 +44,36 @@ export type Lang = keyof typeof langs
 export type RawDictionary = typeof en.dict
 export type Dictionary = i18n.Flatten<RawDictionary>
 
-// Fetch and flatten the dictionary
+// English dictionary cache for fallback
+let enDictCache: Dictionary | null = null
+
+const fetchEnDict = async (): Promise<Dictionary> => {
+  if (!enDictCache) {
+    const dict: RawDictionary = (await import("~/lang/en/entry")).dict
+    enDictCache = i18n.flatten(dict)
+  }
+  return enDictCache
+}
+
+// Fetch and flatten the dictionary, with English fallback
 const fetchDictionary = async (locale: Lang): Promise<Dictionary> => {
   try {
     const dict: RawDictionary = (await import(`~/lang/${locale}/entry.ts`)).dict
-    return i18n.flatten(dict) // Flatten dictionary for easier access to keys
+    const flatDict = i18n.flatten(dict)
+
+    // If not English, merge with English as fallback (English keys underneath, locale on top)
+    if (locale !== "en") {
+      const enDict = await fetchEnDict()
+      return { ...enDict, ...flatDict } as Dictionary
+    }
+
+    return flatDict
   } catch (err) {
     console.error(`Error loading dictionary for locale: ${locale}`, err)
+    // Fallback to English if the requested locale fails to load
+    if (locale !== "en") {
+      return await fetchEnDict()
+    }
     throw new Error(`Failed to load dictionary for ${locale}`)
   }
 }
