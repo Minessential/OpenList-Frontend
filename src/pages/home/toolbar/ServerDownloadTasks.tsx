@@ -107,17 +107,14 @@ const TaskItem = (props: {
       props.task.resume_offset,
     ),
   )
-  const [retryLoading, retry] = useFetch(
-    (): PEmptyResp =>
-      r.post(`/task/server_download/retry?tid=${props.task.id}`),
+  const [retryLoading, retry] = useFetch((): PEmptyResp =>
+    r.post(`/task/server_download/retry?tid=${props.task.id}`),
   )
-  const [pauseLoading, pause] = useFetch(
-    (): PEmptyResp =>
-      r.post(`/task/server_download/pause?tid=${props.task.id}`),
+  const [pauseLoading, pause] = useFetch((): PEmptyResp =>
+    r.post(`/task/server_download/pause?tid=${props.task.id}`),
   )
-  const [resumeLoading, resume] = useFetch(
-    (): PEmptyResp =>
-      r.post(`/task/server_download/resume?tid=${props.task.id}`),
+  const [resumeLoading, resume] = useFetch((): PEmptyResp =>
+    r.post(`/task/server_download/resume?tid=${props.task.id}`),
   )
 
   return (
@@ -252,14 +249,14 @@ export const ServerDownloadTasks = () => {
   const [showOnlyMine, setShowOnlyMine] = createSignal(
     !UserMethods.is_admin(me()),
   )
-  const [loadingUndone, getUndone] = useFetch(
-    (): PResp<TaskInfo[]> => r.get("/task/server_download/undone"),
+  const [loadingUndone, getUndone] = useFetch((): PResp<TaskInfo[]> =>
+    r.get("/task/server_download/undone"),
   )
-  const [loadingDone, getDone] = useFetch(
-    (): PResp<TaskInfo[]> => r.get("/task/server_download/done"),
+  const [loadingDone, getDone] = useFetch((): PResp<TaskInfo[]> =>
+    r.get("/task/server_download/done"),
   )
-  const [retryFailedLoading, retryFailed] = useFetch(
-    (): PEmptyResp => r.post("/task/server_download/retry_failed"),
+  const [retryFailedLoading, retryFailed] = useFetch((): PEmptyResp =>
+    r.post("/task/server_download/retry_failed"),
   )
   const [deleteSelectedLoading, deleteSelected] = useFetch(
     (ids: string[], deleteFiles: boolean): PResp<Record<string, string>> =>
