@@ -123,6 +123,13 @@ export const side_menu_items: SideMenuItem[] = [
         to: "/@manage/settings/other",
         component: lazy(() => import("./settings/Other")),
       },
+      {
+        title: "manage.sidemenu.notifications",
+        icon: BsGearFill,
+        to: "/@manage/settings/notifications",
+        backend: ["go"],
+        component: lazy(() => import("./settings/Notifications")),
+      },
     ],
   },
   {
